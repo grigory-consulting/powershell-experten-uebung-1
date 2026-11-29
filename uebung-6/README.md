@@ -1,6 +1,6 @@
 # Übung 6: Signieren, Secrets, Fernabfrage
 
-Das Modul `MeasurementTools` liest Messwertdateien ein, prüft die Werte und fasst sie je Gerät zusammen. Jetzt kommt es auf den Windows-Server, der nachts die Auswertung für die Importserver der vier Standorte startet. Dort gilt die Ausführungsrichtlinie `AllSigned`. Dafür fehlen drei Dinge: Vor der Auslieferung bekommt das Modul eine Signatur, und vor dem Einsatz prüft jemand, ob jede Datei noch die ist, die signiert wurde. Das nächtliche Skript meldet sich mit einem Dienstkonto an der Freigabe des Datenbankservers `db-nord-01` an und braucht dafür die Anmeldedaten, ohne dass das Passwort im Skript steht. Und wer morgens nachsieht, ob der Importdienst überall bereit ist, soll das nicht mehr an jedem Server einzeln tun: Die vier Importserver laufen unter Linux, der Stand kommt über SSH. Für alles hat das Modul seit Kurzem Befehle in einer ersten Fassung. In dieser Übung bauen Sie sie aus.
+Das Modul `MeasurementTools` liest Messwertdateien ein, prüft die Werte und fasst sie je Gerät zusammen. Jetzt soll es auf den Windows-Server, der nachts die Auswertung für die Importserver der vier Standorte startet. Dort gilt die Ausführungsrichtlinie `AllSigned`. Dafür fehlen noch drei Dinge. Erstens bekommt das Modul vor der Auslieferung eine Signatur, und vor dem Einsatz prüft jemand, ob jede Datei noch so ist, wie sie signiert wurde. Zweitens meldet sich das nächtliche Skript mit einem Dienstkonto an der Freigabe des Datenbankservers `db-nord-01` an und braucht dafür Anmeldedaten, ohne dass das Passwort im Skript steht. Drittens soll morgens niemand mehr an jedem Server einzeln nachsehen müssen, ob der Importdienst bereit ist: Die vier Importserver laufen unter Linux, der Stand kommt über SSH. Für alle drei Aufgaben hat das Modul seit Kurzem Befehle in einer ersten Fassung. In dieser Übung bauen Sie diese Befehle aus.
 
 Die Übung hat zwei Teile. Teil A (Sicherheit) folgt auf die Folien zu den Anmeldeinformationen, Teil B (Fernabfrage) auf die Folien zum Remoting.
 
@@ -9,7 +9,7 @@ Die Übung hat zwei Teile. Teil A (Sicherheit) folgt auf die Folien zu den Anmel
 | Befehl | Teil | Liefert |
 |---|---|---|
 | `Test-ModuleSignature` | A | je Skriptdatei eines Modulordners ein Objekt mit `File`, `Status`, `Signer`, `ExpectedSigner` |
-| `Save-ServiceCredential`, `Get-ServiceCredential` | A | legen Anmeldedaten unter einem Namen als Datei ab und lesen sie wieder; einen Fehler mit verständlicher Meldung, wenn sich nichts lesen lässt |
+| `Save-ServiceCredential`, `Get-ServiceCredential` | A | speichern Anmeldedaten unter einem Namen als Datei und lesen sie wieder; lässt sich nichts lesen, ein Fehler mit verständlicher Meldung |
 | `Get-ImportServerState` | B | je Sitzung ein Objekt mit `Server`, `Site`, `Version`, `Status`, `QueueLength` |
 | `Get-ImportErrorSummary` | B | je Sitzung genau ein Objekt mit `Server`, `ErrorCount`, `Codes`, `Problem`, auch wenn ein Server ausfällt |
 
@@ -80,7 +80,7 @@ Signieren und Prüfen läuft nur unter Windows.
 
 ### Aufgabe A1: Modul signieren und prüfen
 
-Das Modul geht als Kopie auf den Windows-Server, der nachts die Auswertung startet. Dort lädt es unter `AllSigned` nur mit Signatur. Vor der Auslieferung signieren Sie jede Skriptdatei, und `Test-ModuleSignature` soll danach zeigen, ob eine Datei seit dem Signieren geändert wurde.
+Das Modul geht als Kopie auf den Windows-Server, der nachts die Auswertung startet. Unter `AllSigned` lädt es dort nur mit Signatur. Vor der Auslieferung signieren Sie jede Skriptdatei, und `Test-ModuleSignature` soll danach zeigen, ob eine Datei seit dem Signieren geändert wurde.
 
 **Schritt 1: Ein Zertifikat zum Signieren anlegen.** Das Zertifikat kommt in Ihren eigenen Speicher, Adminrechte braucht das nicht. Die Tests suchen es unter genau diesem Betreff.
 
@@ -166,7 +166,7 @@ Get-ServiceCredential -Name zugang-trainer -Path .\vorgabe
 
 Öffnen Sie `arbeit\ImportDienst.xml` und `vorgabe\zugang-trainer.xml` in VS Code und vergleichen Sie. Lesen Sie die Meldungen der letzten beiden Zeilen: Wüsste jemand, der morgens das Protokoll des nächtlichen Skripts liest, was zu tun ist?
 
-**Ziel.** `Save-ServiceCredential` legt den Ablageordner an, wenn es ihn noch nicht gibt, und ersetzt Anmeldedaten, die unter demselben Namen schon liegen. `Get-ServiceCredential` liefert die abgelegten Anmeldedaten als `PSCredential`. Kann es nichts liefern, endet der Aufruf mit einem Fehler, den `try` und `catch` fangen, und gibt nichts aus. Die Meldung ist eine eigene, nicht die von `Import-Clixml`: Sie nennt den Namen, sagt, woran es liegt, und sagt, was zu tun ist. Zwei Lagen unterscheidet sie: Unter dem Namen ist nichts abgelegt, oder die Datei ist da und lässt sich nicht lesen, so wie `zugang-trainer.xml`. Finden Sie heraus, warum sich die Datei des Trainers bei Ihnen nicht lesen lässt.
+**Ziel.** `Save-ServiceCredential` legt den Ablageordner an, wenn es ihn noch nicht gibt, und ersetzt Anmeldedaten, die unter demselben Namen schon liegen. `Get-ServiceCredential` liefert die abgelegten Anmeldedaten als `PSCredential`. Kann es nichts liefern, endet der Aufruf mit einem Fehler, den `try` und `catch` fangen, und gibt nichts aus. Die Meldung ist eine eigene, nicht die von `Import-Clixml`: Sie nennt den Namen, sagt, woran es liegt, und sagt, was zu tun ist. Sie unterscheidet zwei Fälle: Unter dem Namen ist nichts abgelegt, oder die Datei ist da und lässt sich nicht lesen, so wie `zugang-trainer.xml`. Finden Sie heraus, warum sich die Datei des Trainers bei Ihnen nicht lesen lässt.
 
 **Bausteine.** `Test-Path`, `try` und `catch` mit `-ErrorAction Stop`, `$_.Exception` und ihre `InnerException`, `throw` oder `$PSCmdlet.ThrowTerminatingError()`.
 
@@ -376,7 +376,7 @@ Alles, was im Skriptblock von `Invoke-Command` steht, läuft auf dem Server. Was
 
 ### Aufgabe B3: Ein Ziel fällt aus
 
-Nachts ist ein Server nicht erreichbar, oder eine Sitzung ist abgebrochen. Das Skript soll trotzdem für jeden Server eine Zeile schreiben und für die übrigen Server die Zahlen.
+Nachts kann ein Server nicht erreichbar oder eine Sitzung abgebrochen sein. Das Skript soll trotzdem für jeden Server eine Zeile schreiben und für die übrigen Server die Zahlen.
 
 **Schritt 1: Eine Sitzung schließen.** Die Sitzung bleibt in `$sessions`, nur ihr Zustand ändert sich.
 
@@ -452,9 +452,9 @@ Der private Schlüssel ist so viel wert wie Ihr Passwort: Er bleibt in Ihrem Ord
 
 ## Nach dem Kurs aufräumen
 
-Was die Übung auf Ihrem Rechner und auf den Servern hinterlässt, entfernen diese Zeilen. Der erste Befehl nimmt die beiden Zertifikate aus Aufgabe A1 samt ihren privaten Schlüsseln aus Ihrem Speicher; ohne `-DeleteKey` bliebe der Schlüssel als Datei in Ihrem Profil liegen. Wenn Sie die Zusatzaufgabe A gemacht haben, nehmen Sie vorher die Zeilen unter "Zurücknehmen". Die Zeile mit `Remove-Secret` fragt nach dem Passwort des Tresors, in einer neuen PowerShell immer. `ssh-keygen -R` nimmt die Schlüssel der vier Server aus `~\.ssh\known_hosts` und lässt den alten Stand in `known_hosts.old` zurück.
+Diese Zeilen entfernen, was die Übung auf Ihrem Rechner und auf den Servern hinterlässt. Der erste Befehl entfernt die beiden Zertifikate aus Aufgabe A1 samt ihren privaten Schlüsseln aus Ihrem Speicher; ohne `-DeleteKey` bliebe der Schlüssel als Datei in Ihrem Profil liegen. Wenn Sie die Zusatzaufgabe A gemacht haben, führen Sie vorher die Zeilen unter "Zurücknehmen" aus. Die Zeile mit `Remove-Secret` fragt nach dem Passwort des Tresors, in einer neuen PowerShell immer. `ssh-keygen -R` entfernt die Schlüssel der vier Server aus `~\.ssh\known_hosts` und sichert den alten Stand in `known_hosts.old`.
 
-Wer die Zusatzaufgabe B gemacht hat, nimmt zuerst den öffentlichen Schlüssel von den vier Servern, solange die Sitzungen noch offen sind, und entfernt danach das Schlüsselpaar:
+Wer die Zusatzaufgabe B gemacht hat, entfernt zuerst den öffentlichen Schlüssel von den vier Servern, solange die Sitzungen noch offen sind, und entfernt danach das Schlüsselpaar:
 
 ```powershell
 $publicKey = Get-Content -Path "$HOME\.ssh\uebung6_ed25519.pub" -Raw
