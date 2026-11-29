@@ -6891,6 +6891,7 @@ SignatureType : Authenticode
 <div class="fragment" data-fragment-index="2">
 
 ```text
+# Get-Hello.ps1 nach dem Signieren
 'Hallo aus einem signierten Skript'
 
 # SIG # Begin signature block
@@ -6907,7 +6908,9 @@ Windows PowerShell 5.1 signiert ohne Angabe mit SHA1. Geben Sie `-HashAlgorithm 
 
 </div>
 
-<div class="quelle fragment" data-fragment-index="4">
+- &shy;<!-- .element: class="fragment" data-fragment-index="4" -->`UnknownError` heißt hier: Die Datei ist signiert, aber der Rechner vertraut dem Zertifikat noch nicht 
+
+<div class="quelle fragment" data-fragment-index="5">
 
 Quelle: Microsoft Learn, Set-AuthenticodeSignature; about_Signing
 
@@ -7026,6 +7029,7 @@ Quelle: Microsoft Learn, about_Signing
 ## Zeitstempel: Signatur über das Ablaufdatum hinaus
 
 ```powershell
+# Beispieladresse eines Zeitstempeldienstes
 $tsa = 'http://timestamp.fabrikam.com/scripts/timstamper.dll'
 $sign = @{
     FilePath        = '.\Get-Hello.ps1'
@@ -7192,11 +7196,9 @@ pwsh -ExecutionPolicy AllSigned -Command Get-ExecutionPolicy
 ```text
 Get-ExecutionPolicy: The 'Get-ExecutionPolicy' command was found in
 the module 'Microsoft.PowerShell.Security', but the module could
-not be loaded due to the following error: [The following error
-occurred while loading the extended type data file: ,
-…\Security.types.ps1xml: The file was skipped because of the
-following validation exception: AuthorizationManager check
-failed..] …
+not be loaded … …\Security.types.ps1xml: The file was skipped
+because of the following validation exception:
+AuthorizationManager check failed..] …
 ```
 
 </div>
@@ -7211,7 +7213,13 @@ failed..] …
 
 </div>
 
-<div class="quelle fragment" data-fragment-index="3">
+<div class="merk fragment" data-fragment-index="3">
+
+`AllSigned` verlangt auch einen vertrauten Herausgeber: Fehlt Microsoft Corporation in `TrustedPublisher`, überspringt PowerShell 7 seine eigene Typdatei.
+
+</div>
+
+<div class="quelle fragment" data-fragment-index="4">
 
 Quelle: Microsoft Learn, about_Execution_Policies; about_Signing
 
@@ -7237,7 +7245,7 @@ Quelle: Microsoft Learn, about_Execution_Policies; about_Signing
 
 <div class="merk fragment" data-fragment-index="6">
 
-Microsoft rät für neue Entwicklungen von `SecureString` ab: Besser ist eine Anmeldung ohne Passwort, mit Zertifikat oder Windows-Authentifizierung.
+Microsoft rät für neue Entwicklungen von `SecureString` ab: Besser ist eine Anmeldung ohne Passwort, mit Zertifikat oder Windows-Authentifizierung. Wo ein Passwort bleiben muss, gehört es nicht im Klartext ins Skript.
 
 </div>
 
@@ -7445,6 +7453,7 @@ Enter password:
 <div class="fragment" data-fragment-index="2">
 
 ```powershell
+# tresor.xml: das Tresorpasswort, mit Export-Clixml abgelegt
 $config = @{
     Authentication  = 'Password'
     PasswordTimeout = 3600
@@ -7488,6 +7497,7 @@ Set-Secret -Name ImportDienst -Secret $credential
 Unlock-SecretStore -Password (Import-Clixml -Path .\tresor.xml)
 $credential = Get-Secret -Name ImportDienst
 $credential.UserName                           # svc-import
+# ApiSchluessel wurde vorher als Text abgelegt
 (Get-Secret -Name ApiSchluessel).GetType().Name  # SecureString
 ```
 
@@ -7797,11 +7807,12 @@ Set-ItemProperty $key -Name EnableScriptBlockLogging -Value '1'
 
 </div>
 
-- &shy;<!-- .element: class="fragment" data-fragment-index="2" -->PowerShell 7: `PowerShellCore/Operational`; 5.1: `Microsoft-Windows-PowerShell/Operational` 
-- &shy;<!-- .element: class="fragment" data-fragment-index="3" -->Ohne Richtlinie landen auffällige Skriptblöcke trotzdem im Protokoll, mit der Stufe `Warning` 
-- &shy;<!-- .element: class="fragment" data-fragment-index="4" -->Mit Richtlinie: alle Skriptblöcke, auch die unauffälligen 
+- &shy;<!-- .element: class="fragment" data-fragment-index="2" -->Script Block Logging: PowerShell schreibt den Text ausgeführter Skriptblöcke ins Ereignisprotokoll (ID 4104) 
+- &shy;<!-- .element: class="fragment" data-fragment-index="3" -->PowerShell 7: `PowerShellCore/Operational`; 5.1: `Microsoft-Windows-PowerShell/Operational` 
+- &shy;<!-- .element: class="fragment" data-fragment-index="4" -->Ohne Richtlinie landen auffällige Skriptblöcke trotzdem im Protokoll, mit der Stufe `Warning` 
+- &shy;<!-- .element: class="fragment" data-fragment-index="5" -->Mit Richtlinie: alle Skriptblöcke, auch die unauffälligen 
 
-<div class="quelle fragment" data-fragment-index="5">
+<div class="quelle fragment" data-fragment-index="6">
 
 Quelle: Microsoft Learn, about_Logging_Windows; about_Group_Policy_Settings
 
@@ -7845,10 +7856,11 @@ Verbinde mit Passwort Nur-ein-Testwert-123
 
 </div>
 
-- &shy;<!-- .element: class="fragment" data-fragment-index="2" -->Gruppenrichtlinie "Turn on PowerShell Transcription": eine Mitschrift für jede Sitzung 
-- &shy;<!-- .element: class="fragment" data-fragment-index="3" -->Ablage: Dokumente des Benutzers oder `OutputDirectory`; einen gemeinsamen Ordner absichern 
+- &shy;<!-- .element: class="fragment" data-fragment-index="2" -->`Start-Transcript`: schreibt Befehle und Ausgaben der Sitzung in eine Textdatei 
+- &shy;<!-- .element: class="fragment" data-fragment-index="3" -->Gruppenrichtlinie "Turn on PowerShell Transcription": eine Mitschrift für jede Sitzung 
+- &shy;<!-- .element: class="fragment" data-fragment-index="4" -->Ablage: Dokumente des Benutzers oder `OutputDirectory`; einen gemeinsamen Ordner absichern 
 
-<div class="quelle fragment" data-fragment-index="4">
+<div class="quelle fragment" data-fragment-index="5">
 
 Quelle: Microsoft Learn, Start-Transcript; about_Group_Policy_Settings
 
@@ -8183,7 +8195,7 @@ $nord   = New-PSSession @target
 Invoke-Command -Session $nord -ScriptBlock { $counter = 41 }
 Invoke-Command -Session $nord -ScriptBlock { $counter + 1 }    # 42
 Invoke-Command @target -ScriptBlock { $counter = 41 }
-Invoke-Command @target -ScriptBlock { $counter + 1 }
+Invoke-Command @target -ScriptBlock { $counter + 1 }           # 1
 Get-PSSession | Remove-PSSession
 ```
 
