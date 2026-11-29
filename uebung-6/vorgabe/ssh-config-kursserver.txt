@@ -1,0 +1,27 @@
+# Die vier Importserver des Kurses, Übung 6, Teil B.
+# Die Einträge gehören ans Ende Ihrer Datei ~\.ssh\config. Tragen Sie
+# danach in allen vier Einträgen hinter User Ihr Kurskonto ein.
+
+Host imp-nord-01
+    HostName gitlab.devadze.de
+    Port 2201
+    User <Kurskonto>
+    ConnectTimeout 10
+
+Host imp-sued-01
+    HostName gitlab.devadze.de
+    Port 2202
+    User <Kurskonto>
+    ConnectTimeout 10
+
+Host imp-west-01
+    HostName gitlab.devadze.de
+    Port 2203
+    User <Kurskonto>
+    ConnectTimeout 10
+
+Host imp-ost-01
+    HostName gitlab.devadze.de
+    Port 2204
+    User <Kurskonto>
+    ConnectTimeout 10
