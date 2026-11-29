@@ -5741,7 +5741,7 @@ Arbeit auf Prozesse und Threads verteilen: Jobs, ThreadJobs, `ForEach-Object -Pa
 
 - &shy;<!-- .element: class="fragment" data-fragment-index="1" -->**Nutzen und Aufwand**: rechnende und wartende Arbeit, vier Wege im Überblick 
 - &shy;<!-- .element: class="fragment" data-fragment-index="2" -->**Jobs in eigenen Prozessen**: `Start-Job`, `Receive-Job`, `Wait-Job`, `-AsJob`, deserialisierte Ergebnisse 
-- &shy;<!-- .element: class="fragment" data-fragment-index="3" -->**Threads im selben Prozess**: `Start-ThreadJob`, `ForEach-Object -Parallel`, `$using:`, `ThrottleLimit` 
+- &shy;<!-- .element: class="fragment" data-fragment-index="3" -->**Threads im selben Prozess**: `Start-ThreadJob`, `ForEach-Object -Parallel`, `$using:`, `ThrottleLimit`, Pakete 
 - &shy;<!-- .element: class="fragment" data-fragment-index="4" -->**Gemeinsam arbeiten**: Reihenfolge der Ergebnisse, gemeinsame Daten, Fehler 
 - &shy;<!-- .element: class="fragment" data-fragment-index="5" -->**Runspaces über die SDK-API**: RunspacePool, `InitialSessionState`, Klassen 
 - &shy;<!-- .element: class="fragment" data-fragment-index="6" -->**Auswahl**: welcher Weg wofür, Windows PowerShell 5.1 
@@ -6487,6 +6487,46 @@ Quelle: Microsoft Learn, about_Jobs
 <div class="quelle fragment" data-fragment-index="5">
 
 Quelle: Microsoft Learn, Optimize performance using parallel execution; ForEach-Object; Start-ThreadJob
+
+</div>
+</div>
+
+</script></section><section data-separator="?
+---?
+" data-separator-vertical="?
+--?
+" data-separator-notes="note:" data-markdown><script type="text/template"><!-- .slide: class="smaller drop" template="" -->
+<div class="" style="position: absolute; left: 0px; top: 0px; height: 720px; width: 1280px; min-height: 720px; display: flex; flex-direction: column; align-items: start; justify-content: center" absolute="true">
+
+<p class="eyebrow">Teil V · Parallelisieren von Aufgaben</p>
+
+## Pakete statt einzelner Elemente
+
+```powershell
+$lines = @(Get-Content .\messwerte\*.csv)                 # 51843 Zeilen
+$size = [math]::Ceiling($lines.Count / 4)
+$batches = for ($i = 0; $i -lt $lines.Count; $i += $size) {
+    , $lines[$i..([math]::Min($i + $size, $lines.Count) - 1)]
+}
+$batches | ForEach-Object -ThrottleLimit 4 -Parallel {
+    @($_ -like '*;Gestoert').Count
+} | Measure-Object -Sum                                   # Sum: 112
+```
+
+- &shy;<!-- .element: class="fragment" data-fragment-index="1" -->Jeder Durchlauf kostet gleich viel: Runspace zuteilen, `$using:` übergeben, einsammeln 
+- &shy;<!-- .element: class="fragment" data-fragment-index="2" -->Wenig Arbeit je Element: zu Paketen bündeln, ein Durchlauf je Paket 
+- &shy;<!-- .element: class="fragment" data-fragment-index="3" -->Das Komma vor dem Teilarray reicht das Paket als ein Objekt in die Pipeline 
+- &shy;<!-- .element: class="fragment" data-fragment-index="4" -->So viele Pakete wie Threads; mehr, wenn Pakete verschieden lange laufen 
+
+<div class="warn fragment" data-fragment-index="5">
+
+Ohne das Komma zerlegt die Pipeline jedes Paket wieder in einzelne Zeilen.
+
+</div>
+
+<div class="quelle fragment" data-fragment-index="6">
+
+Quelle: Microsoft Learn, ForEach-Object (Notes zu `-Parallel`)
 
 </div>
 </div>
