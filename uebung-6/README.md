@@ -45,7 +45,7 @@ Get-ImportErrorSummary -Session $sessions | Format-Table
 | `vorfuehrung\Vorfuehrung.ps1` | Skript der Vorführung zum Nachlesen |
 | `EXPECTED_RESULTS.md` | erwartete Ausgaben zum Vergleichen |
 
-Die Musterlösung kommt nach der Übung ins Kursprojekt.
+Die Musterlösung folgt nach der Übung.
 
 Das Modul im Startstand hat die Version 0.1.0 und baut auf dem Stand nach Übung 1 auf. Die Erweiterungen aus den Übungen 3 bis 5 braucht diese Übung nicht, sie sind deshalb nicht dabei.
 
