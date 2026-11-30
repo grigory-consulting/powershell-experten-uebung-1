@@ -27,7 +27,15 @@
     PowerShellVersion    = '5.1'
 
     # Aus dem Modul exportierte Funktionen.
-    FunctionsToExport    = @('Import-MeasurementFile','Test-Measurement','Get-MeasurementSummary')
+    FunctionsToExport    = @(
+        'Import-MeasurementFile'
+        'Test-Measurement'
+        'Get-MeasurementSummary'
+        'Get-ImportServiceStatus'
+        'Get-ImportServiceOverview'
+        'Get-SiteSummary'
+        'Get-StatusCount'
+    )
 
     # Aus dem Modul exportierte Cmdlets.
     CmdletsToExport      = @()

@@ -1,4 +1,4 @@
-function Test-Measurement {
+﻿function Test-Measurement {
     <#
     .SYNOPSIS
         Prüft Messwertobjekte und ergänzt IsValid und Reason.
@@ -31,6 +31,13 @@ function Test-Measurement {
 
         Prüft alle Messwerte einer Datei.
 
+    .EXAMPLE
+        Import-MeasurementFile -Path .\daten\messwerte\Nord_2026-11-23.csv |
+            Test-Measurement -MaxValue 1500 |
+            Where-Object { -not $_.IsValid }
+
+        Zeigt die Messwerte, gegen die etwas spricht, mit Obergrenze 1500.
+
     .INPUTS
         PSCustomObject mit Value und Status.
 
@@ -48,19 +55,22 @@ function Test-Measurement {
 
     process {
         foreach ($item in $InputObject) {
-            $reasons = @()
+            $reasons = [System.Collections.Generic.List[string]]::new()
 
+            # Die Reihenfolge zählt: $null -lt 0 ist $true. Ohne die Prüfung
+            # auf $null zuerst gälte ein fehlender Wert als negativ.
             if ($null -eq $item.Value) {
-                $reasons += 'Wert fehlt'
+                $reasons.Add('Wert fehlt')
             }
-            if ($item.Value -lt 0) {
-                $reasons += 'Wert negativ'
+            elseif ($item.Value -lt 0) {
+                $reasons.Add('Wert negativ')
             }
-            if ($item.Value -gt $MaxValue) {
-                $reasons += 'Wert zu hoch'
+            elseif ($item.Value -gt $MaxValue) {
+                $reasons.Add('Wert zu hoch')
             }
+
             if ($item.Status -ne 'OK') {
-                $reasons += 'Status nicht OK'
+                $reasons.Add('Status nicht OK')
             }
 
             $result = [ordered]@{
