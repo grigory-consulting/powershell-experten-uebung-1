@@ -1,10 +1,15 @@
 ﻿#Requires -Version 5.1
 
-$public  = @(Get-ChildItem "$PSScriptRoot\Public\*.ps1")
-$private = @(Get-ChildItem "$PSScriptRoot\Private\*.ps1")
+# Lädt die Funktionsdateien des Moduls. Dot-Sourcing führt jede Datei im Scope
+# des Moduls aus: Die Funktionen bleiben nach dem Laden bestehen. Mit dem
+# Aufrufoperator & wären sie am Ende jeder Datei wieder verschwunden.
+$publicFiles = @(Get-ChildItem -Path (Join-Path $PSScriptRoot 'Public') -Filter '*.ps1')
+$privateFiles = @(Get-ChildItem -Path (Join-Path $PSScriptRoot 'Private') -Filter '*.ps1')
 
-foreach ($file in $public + $private) {
+foreach ($file in ($privateFiles + $publicFiles)) {
     . $file.FullName
 }
 
-Export-ModuleMember -Function $public.BaseName
+# Nach außen gehen nur die Funktionen aus Public\. Das Manifest nennt dieselben
+# Namen noch einmal: Beide Angaben wirken wie zwei Filter hintereinander.
+Export-ModuleMember -Function $publicFiles.BaseName

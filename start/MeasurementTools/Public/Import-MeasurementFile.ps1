@@ -1,13 +1,21 @@
-function Import-MeasurementFile {
+﻿function Import-MeasurementFile {
     <#
     .SYNOPSIS
         Liest Messwertdateien ein und liefert je Zeile ein Messwertobjekt.
 
     .DESCRIPTION
         Erwartet CSV-Dateien mit dem Trennzeichen Semikolon und den Spalten
-        Zeitstempel, Geraet, Wert, Einheit und Status. Der Zeitstempel hat das
-        Format dd.MM.yyyy HH:mm. Die Zahl in der Spalte Wert wird in der Kultur
-        gelesen, die -Culture nennt.
+        Zeitstempel, Geraet, Wert, Einheit und Status.
+
+        Der Zeitstempel hat das feste Format dd.MM.yyyy HH:mm. Die Zahl in der
+        Spalte Wert wird in der Kultur gelesen, die -Culture nennt. Beides hängt
+        nicht von der Kultur der Sitzung ab: Die Funktion liefert auf jedem
+        Rechner dieselben Objekte.
+
+        Eine Zeile ohne Wert ergibt ein Objekt mit Value = $null. Eine Zeile,
+        deren Zeitstempel oder Wert sich nicht lesen lässt, ergibt kein Objekt,
+        sondern einen Fehler mit Dateiname und Zeilennummer; die übrigen Zeilen
+        werden weiter gelesen.
 
     .PARAMETER Path
         Pfad einer oder mehrerer Messwertdateien. Platzhalter sind erlaubt.
@@ -28,6 +36,11 @@ function Import-MeasurementFile {
 
         Liest alle Dateien eines Standorts ein und prüft die Werte.
 
+    .EXAMPLE
+        Import-MeasurementFile -Path .\lieferung.csv -Culture en-US
+
+        Liest eine Datei, deren Zahlen mit Dezimalpunkt geschrieben sind.
+
     .INPUTS
         System.String
 
@@ -41,8 +54,14 @@ function Import-MeasurementFile {
         [Alias('FullName')]
         [string[]]$Path,
 
-        [cultureinfo]$Culture = 'de-DE'
+        [cultureinfo]$Culture = [cultureinfo]::GetCultureInfo('de-DE')
     )
+
+    begin {
+        # GetCultureInfo liefert die Kultur ohne die Anpassungen, die ein
+        # Benutzer in den Regionaleinstellungen von Windows vorgenommen hat.
+        $numberCulture = [cultureinfo]::GetCultureInfo($Culture.Name)
+    }
 
     process {
         foreach ($item in $Path) {
@@ -50,11 +69,28 @@ function Import-MeasurementFile {
                 $fileName = Split-Path -Path $resolved.ProviderPath -Leaf
                 Write-Verbose "Lese $($resolved.ProviderPath)"
 
+                # Die Kopfzeile ist Zeile 1 der Datei.
+                $lineNumber = 1
+
                 foreach ($row in (Import-Csv -LiteralPath $resolved.ProviderPath -Delimiter ';' -Encoding UTF8)) {
-                    [double]$value = ConvertTo-MeasurementValue -Text $row.Wert -Culture $Culture
+                    $lineNumber++
+
+                    # Ein Fehler in ConvertTo-MeasurementValue beendet die
+                    # aufrufende Anweisung nicht von selbst: Ohne try entstünde
+                    # ein Objekt mit leerem Value. So gibt es für eine Zeile,
+                    # die sich nicht lesen lässt, eine Fehlermeldung und kein Objekt.
+                    try {
+                        $timestamp = [datetime]::ParseExact($row.Zeitstempel, 'dd.MM.yyyy HH:mm', [cultureinfo]::InvariantCulture)
+                        $value = ConvertTo-MeasurementValue -Text $row.Wert -Culture $numberCulture
+                    }
+                    catch {
+                        $reason = $_.Exception.GetBaseException().Message
+                        Write-Error -Message "$fileName, Zeile ${lineNumber}: Zeitstempel oder Wert nicht lesbar. $reason" -Category InvalidData -TargetObject $row
+                        continue
+                    }
 
                     [pscustomobject]@{
-                        Timestamp  = Get-Date -Date $row.Zeitstempel
+                        Timestamp  = $timestamp
                         DeviceId   = $row.Geraet
                         Value      = $value
                         Unit       = $row.Einheit
