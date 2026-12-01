@@ -51,7 +51,8 @@
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipeline, ValueFromPipelineByPropertyName)]
         [Alias('FullName')]
-        [string[]]$Path
+        [string[]]$Path,
+        [switch]$UseJob
     )
 
     begin {
@@ -70,6 +71,30 @@
 
     end {
         $sites = $files | Group-Object -Property { (Split-Path -Path $_ -Leaf).Split('_')[0] } | Sort-Object -Property Name
+
+        if($UseJob){
+            # 
+            $moduleBase = $MyInvocation.MyCommand.Module.ModuleBase 
+            $jobs = [System.Collections.Generic.List[object]]::new()
+            try{
+                foreach ($site in $sites){
+                $sitePaths = @($site.Group)
+                $job = Start-Job -Name "Standort $($site.Name)" -ScriptBlock {
+                    Import-Module -Name $using:moduleBase 
+                    Get-SiteSummary -Path $using:sitePaths
+                }
+                $jobs.Add($job)
+            }
+            $rows = $jobs | Receive-Job -Wait 
+            $rows | Sort-Object -Property Site | Select-Object Site, FileCount, RowCount, InvalidCount, Sum, ProcessId
+
+            }
+            finally{
+                $jobs | Remove-Job -Force 
+            }
+
+            return
+        }
 
         foreach ($site in $sites) {
             try {
