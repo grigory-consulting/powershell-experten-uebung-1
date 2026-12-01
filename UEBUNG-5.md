@@ -48,7 +48,7 @@ Committen Sie zuerst Ihren eigenen Stand. Dann holen Sie den Branch mit dem Star
 
 ```powershell
 git fetch origin
-git switch -c feature/parallel origin/uebung-5
+git switch -c feature/parallel origin/parallel
 ```
 
 Ihr Stand aus den Übungen 1 bis 4 bleibt auf seinem Branch erhalten.
