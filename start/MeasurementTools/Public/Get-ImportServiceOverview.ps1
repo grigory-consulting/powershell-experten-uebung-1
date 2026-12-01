@@ -35,7 +35,10 @@
         [string[]]$ComputerName,
 
         [ValidateRange(1, 60)]
-        [int]$TimeoutSeconds = 2
+        [int]$TimeoutSeconds = 2,
+
+        [ValidateRange(1,64)]
+        [int]$ThrottleLimit = 5
     )
 
     begin {
@@ -51,8 +54,45 @@
     }
 
     end {
-        foreach ($name in $names) {
-            Get-ImportServiceStatus -ComputerName $name -TimeoutSeconds $TimeoutSeconds
+
+        # TODO: daraus For-Each-Object -Parallel 
+        #foreach ($name in $names) {
+        #    Get-ImportServiceStatus -ComputerName $name -TimeoutSeconds $TimeoutSeconds
+        #}
+        $position = 0
+        $requests = foreach ($name in $names){
+            [PSCustomObject]@{
+                Position = $position;
+                ComputerName = $name
+            }
+            $position++
         }
+        
+        $moduleBase = $MyInvocation.MyCommand.Module.ModuleBase
+    $rows = $requests | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {
+    Import-Module -Name $using:moduleBase
+    $request = $_
+    try {
+        $status = Get-ImportServiceStatus -ComputerName $request.ComputerName -TimeoutSeconds $using:TimeoutSeconds -ErrorAction Stop
+        [pscustomobject]@{
+            Position     = $request.Position
+            ComputerName = $status.ComputerName
+            Status       = $status.Status
+            QueueLength  = $status.QueueLength
+            ResponseMs   = $status.ResponseMs
+        }
+    }
+    catch [System.TimeoutException] {
+        [pscustomobject]@{
+            Position     = $request.Position # Die Eingabe mitausgeben 
+            ComputerName = $request.ComputerName
+            Status       = 'Keine Antwort'
+            QueueLength  = $null
+            ResponseMs   = $null
+        }
+    }
+}
+$rows | Sort-Object -Property Position |
+    Select-Object -Property ComputerName, Status, QueueLength, ResponseMs
     }
 }
